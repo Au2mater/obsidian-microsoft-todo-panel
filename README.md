@@ -13,8 +13,8 @@ under a task to read its notes; links in them open in your browser, and
 Microsoft To Do itself does not let you drag tasks into other apps, so the
 drag starts in this panel instead.
 
-- **Lists** and **By date** tabs: To Do's own lists, or Today, Later (earliest
-  first), Earlier (earliest first) and No date. With a daily note open, the
+- **Lists** and **By date** tabs: To Do's own lists, or Today, Earlier (earliest
+  first), Later (earliest first) and No date. With a daily note open, the
   sections are relative to that note's date, and Today is titled with the
   date instead (for example "Thu 12 Nov") unless it is today's note. The date
   is read from the file name with the **Daily note date format** setting.

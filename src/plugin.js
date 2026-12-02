@@ -784,8 +784,8 @@ class TodoPanelView extends ItemView {
         name: today === localToday() ? "Today" : longDate(today),
         items: all.filter((e) => e.task.due_date === today).sort((a, b) => important(a, b) || byTitle(a, b)),
       },
-      { key: "date:later", name: "Later", items: all.filter((e) => e.task.due_date > today).sort(byDue) },
       { key: "date:earlier", name: "Earlier", items: all.filter((e) => e.task.due_date && e.task.due_date < today).sort(byDue) },
+      { key: "date:later", name: "Later", items: all.filter((e) => e.task.due_date > today).sort(byDue) },
       { key: "date:none", name: "No date", items: all.filter((e) => !e.task.due_date).sort(byTitle) },
     ];
     for (const g of groups) g.items = openFirst(g.items);
