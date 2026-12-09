@@ -44,6 +44,12 @@ drag starts in this panel instead.
   it and it flashes. A filter or toggle that hides it is turned off. The icon
   is drawn by the editor and never written into the note; it appears in
   editing and live preview, not in reading view.
+- Right-click a task and choose **Open in Microsoft To Do** to open it in To
+  Do on the web. In a note, the command **Open task on this line in
+  Microsoft To Do** does the same for the task on the cursor's line. The
+  desktop app has no links to single tasks, but if you install To Do as an
+  app from your browser (in Edge: **Apps → Install this site as an app**),
+  the browser can open these links in that app window.
 - A compact toggle shows only the tasks the active note holds, and follows
   you as you switch notes.
 - A compact toggle shows recently completed tasks, struck through, after the

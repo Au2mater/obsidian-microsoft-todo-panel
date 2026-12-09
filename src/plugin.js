@@ -2,7 +2,8 @@
 // to Microsoft itself (OAuth device code flow, read-only Tasks permission) and
 // reads tasks from Microsoft Graph. Dragging a task into a note inserts it as
 // a Markdown line, and so does its + button, below the cursor; clicking a
-// task the note already holds selects that line.
+// task the note already holds selects that line. Right-clicking a task, or a
+// command on a note's task line, opens it in To Do on the web.
 //
 // Plain JavaScript with no dependencies: `npm run build` checks this file and
 // writes it unchanged to main.js, the file Obsidian loads (see README.md).
@@ -10,6 +11,7 @@
 const {
   ItemView,
   MarkdownView,
+  Menu,
   Modal,
   Notice,
   Plugin,
@@ -92,10 +94,19 @@ const DEFAULT_SETTINGS = {
 // Settings that earlier versions had: an external command (before 0.2), and
 // options folded into fixed behaviour in 1.2.
 const RETIRED_SETTINGS = ["command", "timeoutSeconds", "linkFormat", "hideEmptyLists"];
-// What {{link}} in the task template becomes.
 // How long a task shown from a note flashes; matches styles.css.
 const REVEAL_FLASH_MS = 1600;
+// What {{link}} in the task template becomes.
 const TASK_LINK_FORMAT = "https://to-do.office.com/tasks/id/{{id}}/details";
+
+// A task's page in To Do on the web: {{link}} in the template, and where
+// "Open in Microsoft To Do" goes. To Do's address bar shows the Graph ID in
+// the URL-safe base64 alphabet (- and _ for + and /) with its = padding kept;
+// a percent-encoded ID is not recognised and lands on My Day.
+function taskWebLink(id) {
+  const urlSafe = String(id).replace(/\+/g, "-").replace(/\//g, "_");
+  return fill(TASK_LINK_FORMAT, { id: encodeURIComponent(urlSafe).replace(/%3D/g, "=") });
+}
 
 module.exports = class TodoPanelPlugin extends Plugin {
   async onload() {
@@ -113,6 +124,18 @@ module.exports = class TodoPanelPlugin extends Plugin {
       id: "refresh",
       name: "Refresh tasks",
       callback: () => this.panels().forEach((view) => view.refresh()),
+    });
+    // Offered only while the cursor is on a line that holds a panel task.
+    this.addCommand({
+      id: "open-task-in-todo",
+      name: "Open task on this line in Microsoft To Do",
+      editorCheckCallback: (checking, editor) => {
+        const index = this.taskIndexNow();
+        const id = index && taskIdForLine(index, editor.getLine(editor.getCursor().line));
+        if (!id) return false;
+        if (!checking) this.openInTodo(id);
+        return true;
+      },
     });
     this.settingTab = new TodoPanelSettingTab(this.app, this);
     this.addSettingTab(this.settingTab);
@@ -240,6 +263,13 @@ module.exports = class TodoPanelPlugin extends Plugin {
     if (view) view.reveal(id);
   }
 
+  // Opens a task in To Do on the web. The system decides what handles the
+  // link, so To Do installed as an app from the browser can open it instead.
+  // The desktop app's ms-todo: links cannot point at a task.
+  openInTodo(id) {
+    window.open(taskWebLink(id));
+  }
+
   // Reads every To Do list with its open tasks (and recently completed ones)
   // from Microsoft Graph.
   fetchLists() {
@@ -343,7 +373,7 @@ module.exports = class TodoPanelPlugin extends Plugin {
       id: task.id,
       date: task.due_date || "",
       due: task.due_date ? fill(s.dueFormat, { date: task.due_date }) : "",
-      link: fill(TASK_LINK_FORMAT, { id: encodeURIComponent(task.id), list: encodeURIComponent(list.id) }),
+      link: taskWebLink(task.id),
     };
     let line = fill(s.template, values);
     if (task.completed) line = line.replace("[ ]", "[x]");
@@ -926,6 +956,17 @@ class TodoPanelView extends ItemView {
       row.addClass("is-dragging");
     });
     row.addEventListener("dragend", () => row.removeClass("is-dragging"));
+    row.addEventListener("contextmenu", (evt) => {
+      evt.preventDefault();
+      const menu = new Menu();
+      menu.addItem((item) =>
+        item
+          .setTitle("Open in Microsoft To Do")
+          .setIcon("external-link")
+          .onClick(() => this.plugin.openInTodo(task.id))
+      );
+      menu.showAtMouseEvent(evt);
+    });
     // A task the note already holds is shown there.
     row.addEventListener("click", () => {
       this.plugin.showInNote(task, list).catch((e) => new Notice(`Could not show the task: ${e.message}`));

@@ -47,7 +47,9 @@ class Plugin {
     global.__viewFactory = factory;
   }
   addRibbonIcon() {}
-  addCommand() {}
+  addCommand(command) {
+    (this.commands = this.commands || []).push(command);
+  }
   addSettingTab() {}
   async loadData() {
     return global.__data || {};
@@ -66,6 +68,7 @@ module.exports = {
     }
   },
   MarkdownView: Stub,
+  Menu: Stub,
   Modal: Stub,
   Notice: class {
     constructor(message) {

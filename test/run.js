@@ -353,6 +353,28 @@ function fakeEditorView(lines, visible) {
   return view;
 }
 
+test("the command opens the task on the cursor's line in To Do on the web", async () => {
+  const plugin = await signedInPlugin();
+  plugin.loadListCache = () => ({ lists: [{ id: "L", name: "Inbox", tasks: [{ id: "AAMk+b/c==", title: "Send slides" }] }] });
+  plugin.tasksChanged();
+  const command = plugin.commands.find((c) => c.id === "open-task-in-todo");
+  const lines = ["# Day", "- [ ] Send slides"];
+  let line = 0;
+  const editor = { getCursor: () => ({ line, ch: 0 }), getLine: (n) => lines[n] };
+  const opened = [];
+  global.window.open = (url) => opened.push(url);
+  try {
+    assert.strictEqual(command.editorCheckCallback(true, editor), false, "not offered off a task line");
+    line = 1;
+    assert.strictEqual(command.editorCheckCallback(true, editor), true);
+    assert.deepStrictEqual(opened, [], "checking opens nothing");
+    command.editorCheckCallback(false, editor);
+    assert.deepStrictEqual(opened, ["https://to-do.office.com/tasks/id/AAMk-b_c==/details"]);
+  } finally {
+    delete global.window.open;
+  }
+});
+
 test("the editor links cover visible task lines only, and redraw when tasks change", async () => {
   const plugin = await signedInPlugin();
   const { cls } = global.__editorExtension;
